@@ -1,0 +1,83 @@
+<po-page-header 
+  p-title="Product Form" 
+  p-breadcrumb="breadcrumb">
+</po-page-header>
+
+<po-loading-overlay p-loading="loading">
+  <po-page-default>
+    <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
+      <po-row>
+        <po-col p-size="12">
+          <po-field-container p-label="Product Name" p-required="true">
+            <po-input 
+              formControlName="name"
+              p-placeholder="Enter product name">
+            </po-input>
+          </po-field-container>
+        </po-col>
+      </po-row>
+
+      <po-row>
+        <po-col p-size="12">
+          <po-field-container p-label="Description">
+            <po-textarea 
+              formControlName="description"
+              p-placeholder="Enter product description"
+              p-rows="3">
+            </po-textarea>
+          </po-field-container>
+        </po-col>
+      </po-row>
+
+      <po-row>
+        <po-col p-size="6">
+          <po-field-container p-label="Price" p-required="true">
+            <po-decimal 
+              formControlName="price"
+              p-placeholder="0.00"
+              p-min="0.01"
+              p-step="0.01">
+            </po-decimal>
+          </po-field-container>
+        </po-col>
+        <po-col p-size="6">
+          <po-field-container p-label="Stock" p-required="true">
+            <po-number 
+              formControlName="stock"
+              p-placeholder="0"
+              p-min="0">
+            </po-number>
+          </po-field-container>
+        </po-col>
+      </po-row>
+
+      <po-row>
+        <po-col p-size="12">
+          <po-field-container p-label="Category">
+            <po-input 
+              formControlName="category"
+              p-placeholder="Enter category">
+            </po-input>
+          </po-field-container>
+        </po-col>
+      </po-row>
+
+      <po-row>
+        <po-col p-size="12">
+          <po-button 
+            p-type="primary" 
+            p-label="Save"
+            [p-disabled]="productForm.invalid || loading"
+            type="submit">
+          </po-button>
+          <po-button 
+            p-type="secondary" 
+            p-label="Cancel"
+            (p-click)="cancel()"
+            [p-disabled]="loading">
+          </po-button>
+        </po-col>
+      </po-row>
+    </form>
+  </po-page-default>
+</po-loading-overlay>

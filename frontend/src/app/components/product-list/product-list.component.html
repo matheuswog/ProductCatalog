@@ -1,0 +1,20 @@
+<po-page-header p-title="Product Catalog" p-breadcrumb="breadcrumb">
+  <po-button p-label="Add Product" p-type="primary" (p-click)="addProduct()">
+  </po-button>
+</po-page-header>
+
+<po-loading-overlay p-loading="loading">
+  <div *ngIf="products.length === 0 && !loading" class="po-text-center po-p-4">
+    <po-icon p-name="po-icon-store" p-size="48" class="po-text-disabled"></po-icon>
+    <p class="po-text-disabled po-mt-2">No products found</p>
+    <po-button p-label="Add First Product" p-type="primary" (p-click)="addProduct()" class="po-mt-2">
+    </po-button>
+  </div>
+  
+  <po-table 
+    *ngIf="products.length > 0"
+    p-properties="tableProperties" 
+    p-items="products"
+    p-show-more-disabled="true">
+  </po-table>
+</po-loading-overlay>

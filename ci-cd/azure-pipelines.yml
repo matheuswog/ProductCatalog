@@ -1,0 +1,114 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  dotNetFramework: 'net6.0'
+
+stages:
+- stage: Build
+  displayName: 'Build and Test'
+  jobs:
+  - job: BuildBackend
+    displayName: 'Build Backend'
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Use .NET 6'
+      inputs:
+        packageType: 'sdk'
+        version: '6.0.x'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore packages'
+      inputs:
+        command: 'restore'
+        projects: '**/*.csproj'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Build solution'
+      inputs:
+        command: 'build'
+        projects: '**/*.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-restore'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Run tests'
+      inputs:
+        command: 'test'
+        projects: '**/*Tests.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-build --collect:"XPlat Code Coverage"'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish test results'
+      condition: always()
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        mergeTestResults: true
+
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish code coverage'
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '**/coverage.cobertura.xml'
+
+  - job: BuildFrontend
+    displayName: 'Build Frontend'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Use Node.js'
+      inputs:
+        versionSpec: '18.x'
+
+    - script: |
+        cd frontend
+        npm ci
+        npm run build
+      displayName: 'Build Angular app'
+
+- stage: Docker
+  displayName: 'Build Docker Images'
+  dependsOn: Build
+  jobs:
+  - job: BuildDockerImages
+    displayName: 'Build and Push Docker Images'
+    steps:
+    - task: Docker@2
+      displayName: 'Build backend image'
+      inputs:
+        command: 'build'
+        dockerfile: 'backend/Dockerfile'
+        context: 'backend'
+        tags: |
+          $(Build.Repository.Name)-backend:$(Build.BuildId)
+          $(Build.Repository.Name)-backend:latest
+
+    - task: Docker@2
+      displayName: 'Build frontend image'
+      inputs:
+        command: 'build'
+        dockerfile: 'frontend/Dockerfile'
+        context: 'frontend'
+        tags: |
+          $(Build.Repository.Name)-frontend:$(Build.BuildId)
+          $(Build.Repository.Name)-frontend:latest
+
+- stage: Deploy
+  displayName: 'Deploy to Staging'
+  dependsOn: Docker
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployToStaging
+    displayName: 'Deploy to Staging Environment'
+    environment: 'staging'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - script: |
+              echo "Deploying to staging environment..."
+              # Add your deployment steps here
+            displayName: 'Deploy Application'
